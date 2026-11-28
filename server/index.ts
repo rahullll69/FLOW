@@ -45,7 +45,7 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage, limits: { fileSize: 15 * 1024 * 1024 } });
 
-const PORT = Number(process.env.API_PORT || 8000);
+const PORT = Number(process.env.PORT || process.env.API_PORT || 8000);
 const geminiKey = process.env.GEMINI_API_KEY;
 const ai =
   geminiKey && geminiKey !== 'MY_GEMINI_API_KEY'
@@ -1280,6 +1280,16 @@ app.post('/api/ml/classify-question', (req, res) => {
   if (!question) return res.status(400).json({ error: 'question is required' });
   return res.json(classifyQuestionUnit(question));
 });
+
+// Serve production Vite build (for Render / single-service deploy)
+const distDir = path.resolve(__dirname, '..', 'dist');
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path === '/health') return next();
+    return res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
 
 app.listen(PORT, () => {
   console.log(`FLOW API + ML server running at http://localhost:${PORT}`);
