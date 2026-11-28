@@ -60,17 +60,19 @@ export default function CommunityPage() {
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [askingFlowId, setAskingFlowId] = useState<string | null>(null);
   const [showComposer, setShowComposer] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
+      setErrorMsg(null);
       const [pRes, nRes] = await Promise.all([
         api<{ posts: Post[] }>(`/api/posts?channel=${channel}`),
         api<{ notes: PendingNote[] }>('/api/notes'),
       ]);
       setPosts(pRes.posts || []);
       setPendingNotes((nRes.notes || []).filter((n) => n.visibility === 'pending'));
-    } catch {
-      // ignore
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Could not reach community backend');
     }
   }, [channel]);
 
@@ -96,8 +98,8 @@ export default function CommunityPage() {
       setTitle('');
       setBody('');
       setShowComposer(false);
-    } catch {
-      // ignore
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to publish post');
     }
   };
 
@@ -178,6 +180,14 @@ export default function CommunityPage() {
         </div>
 
         {/* Channel Switcher */}
+        {errorMsg && (
+          <div className="mb-4 px-4 py-2.5 rounded-xl bg-red-50 text-red-700 text-xs flex items-center justify-between">
+            <span>{errorMsg}</span>
+            <button type="button" onClick={loadData} className="underline font-semibold cursor-pointer">
+              Retry
+            </button>
+          </div>
+        )}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-6">
           {CHANNELS.map((c) => (
             <button

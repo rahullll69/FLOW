@@ -170,14 +170,16 @@ export function ensureInit(): Promise<void> {
 }
 
 /** Fire-and-forget save to Supabase (called after every saveDB). */
-function _persistToSupabase(db: FlowDatabase): void {
+async function _persistToSupabase(db: FlowDatabase): Promise<void> {
   if (!supabaseAdmin) return;
-  supabaseAdmin
-    .from('flow_store')
-    .upsert({ id: 'main', data: db as any, updated_at: new Date().toISOString() })
-    .then(({ error }) => {
-      if (error) console.error('Supabase persist error:', error.message);
-    });
+  try {
+    const { error } = await supabaseAdmin
+      .from('flow_store')
+      .upsert({ id: 'main', data: db as any, updated_at: new Date().toISOString() });
+    if (error) console.error('Supabase persist error:', error.message);
+  } catch (err: any) {
+    console.error('Supabase persist exception:', err.message || err);
+  }
 }
 
 /* ── Sync local read/write (backed by /tmp on Vercel) ── */
@@ -209,5 +211,13 @@ export function saveDB(db: FlowDatabase): void {
   const dir = path.dirname(DB_PATH);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
-  _persistToSupabase(db);
+  void _persistToSupabase(db);
+}
+
+/** Awaitable saveDB for serverless handlers so writes finish before response closes. */
+export async function saveDBAsync(db: FlowDatabase): Promise<void> {
+  const dir = path.dirname(DB_PATH);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+  await _persistToSupabase(db);
 }

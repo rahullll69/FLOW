@@ -5,7 +5,6 @@ import fs from 'fs';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 import multer from 'multer';
-import { PDFParse } from 'pdf-parse';
 import {
   KNOWLEDGE_CORPUS,
   classifyQuestionUnit,
@@ -18,6 +17,7 @@ import {
   ensureInit,
   loadDB,
   saveDB,
+  saveDBAsync,
   type StoredNote,
   type ExtractedQuestion,
   type ServerTestAttempt,
@@ -305,6 +305,7 @@ app.post('/api/upload-notes', upload.single('file'), async (req, res) => {
       ocrUsed = true;
     } else if (ext === '.pdf') {
       try {
+        const { PDFParse } = await import('pdf-parse');
         const dataBuffer = fs.readFileSync(filePath);
         const pdf: any = new PDFParse({ data: new Uint8Array(dataBuffer) });
         await pdf.load();
@@ -413,7 +414,7 @@ app.post('/api/upload-notes', upload.single('file'), async (req, res) => {
 
     const db = loadDB();
     db.notes.unshift(newNote);
-    saveDB(db);
+    await saveDBAsync(db);
 
     return res.json({
       success: true,
@@ -468,6 +469,7 @@ app.post('/api/pyqs/extract', upload.single('file'), async (req, res) => {
       const ext = path.extname(originalName).toLowerCase();
       if (ext === '.pdf') {
         try {
+          const { PDFParse } = await import('pdf-parse');
           const dataBuffer = fs.readFileSync(req.file.path);
           const pdf: any = new PDFParse({ data: new Uint8Array(dataBuffer) });
           await pdf.load();
@@ -950,7 +952,7 @@ app.post('/api/tests/:attemptId/event', (req, res) => {
   });
 });
 
-app.post('/api/tests/:attemptId/submit', (req, res) => {
+app.post('/api/tests/:attemptId/submit', async (req, res) => {
   const { answers = {}, forceTimeout = false } = req.body as {
     answers?: Record<string, number>;
     forceTimeout?: boolean;
@@ -1027,7 +1029,7 @@ app.post('/api/tests/:attemptId/submit', (req, res) => {
     }
   }
 
-  saveDB(db);
+  await saveDBAsync(db);
 
   const weakTopics = Object.entries(topicBreakdown)
     .filter(([, v]) => v.correct / v.total < 0.7)
@@ -1119,7 +1121,7 @@ app.get('/api/posts', (req, res) => {
   res.json({ posts });
 });
 
-app.post('/api/posts', (req, res) => {
+app.post('/api/posts', async (req, res) => {
   const user = getReqUser(req);
   const { channel = 'general', postType = 'doubt', title, body, tag = 'Discussion' } = req.body;
   if (!title || !body) return res.status(400).json({ error: 'Title and body are required.' });
@@ -1142,11 +1144,11 @@ app.post('/api/posts', (req, res) => {
     createdAt: new Date().toISOString(),
   };
   db.posts.unshift(post);
-  saveDB(db);
+  await saveDBAsync(db);
   res.json({ post });
 });
 
-app.post('/api/posts/:id/upvote', (req, res) => {
+app.post('/api/posts/:id/upvote', async (req, res) => {
   const user = getReqUser(req);
   const db = loadDB();
   const post = db.posts.find((p) => p.id === req.params.id);
@@ -1156,11 +1158,11 @@ app.post('/api/posts/:id/upvote', (req, res) => {
   if (idx === -1) post.upvotedBy.push(user.userId);
   else post.upvotedBy.splice(idx, 1);
 
-  saveDB(db);
+  await saveDBAsync(db);
   res.json({ upvotes: post.upvotedBy.length, upvoted: idx === -1 });
 });
 
-app.post('/api/posts/:id/comments', (req, res) => {
+app.post('/api/posts/:id/comments', async (req, res) => {
   const user = getReqUser(req);
   const { content } = req.body as { content?: string };
   if (!content?.trim()) return res.status(400).json({ error: 'Comment content required.' });
@@ -1177,7 +1179,7 @@ app.post('/api/posts/:id/comments', (req, res) => {
     createdAt: new Date().toISOString(),
   };
   post.comments.push(comment);
-  saveDB(db);
+  await saveDBAsync(db);
   res.json({ comment, post });
 });
 
@@ -1215,7 +1217,7 @@ app.post('/api/posts/:id/ask-flow', async (req, res) => {
     createdAt: new Date().toISOString(),
   };
   post.comments.push(comment);
-  saveDB(db);
+  await saveDBAsync(db);
   res.json({ comment, post });
 });
 

@@ -31,12 +31,33 @@ interface StatsData {
 
 export default function StatsPage() {
   const [stats, setStats] = useState<StatsData | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadStats = () => {
+    setError(null);
     api<StatsData>('/api/stats')
       .then(setStats)
-      .catch(() => {});
+      .catch((err: any) => setError(err?.message || 'Failed to load stats'));
+  };
+
+  useEffect(() => {
+    loadStats();
   }, []);
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F5] pt-28 px-4 text-center">
+        <p className="text-xs text-red-600 mb-3">{error}</p>
+        <button
+          type="button"
+          onClick={loadStats}
+          className="px-4 py-2 rounded-xl bg-[#181818] text-white text-xs font-semibold cursor-pointer"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   if (!stats) {
     return (
