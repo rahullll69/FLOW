@@ -3,11 +3,13 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { supabaseAdmin } from './supabaseAdmin';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const _dirname =
+  typeof import.meta?.url === 'string'
+    ? path.dirname(fileURLToPath(import.meta.url))
+    : process.cwd();
 const DB_PATH = process.env.VERCEL
   ? '/tmp/flow_db.json'
-  : path.resolve(__dirname, '..', 'uploads', 'flow_db.json');
+  : path.resolve(_dirname, '..', 'uploads', 'flow_db.json');
 
 export interface StoredNote {
   id: string;

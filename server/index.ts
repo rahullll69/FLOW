@@ -43,11 +43,13 @@ app.use(async (_req, _res, next) => {
   next();
 });
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const _dirname =
+  typeof import.meta?.url === 'string'
+    ? path.dirname(fileURLToPath(import.meta.url))
+    : process.cwd();
 const uploadsDir = process.env.VERCEL
   ? '/tmp/uploads'
-  : path.resolve(__dirname, '..', 'uploads');
+  : path.resolve(_dirname, '..', 'uploads');
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 
 // Keep original extension on disk so direct file viewing works cleanly
@@ -1332,7 +1334,7 @@ app.post('/api/ml/classify-question', (req, res) => {
 
 // Serve production Vite build (for Render / single-service deploy)
 if (!process.env.VERCEL) {
-  const distDir = path.resolve(__dirname, '..', 'dist');
+  const distDir = path.resolve(_dirname, '..', 'dist');
   if (fs.existsSync(distDir)) {
     app.use(express.static(distDir));
     app.get('*', (req, res, next) => {
