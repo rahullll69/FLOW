@@ -144,6 +144,13 @@ const healthHandler = (_req: express.Request, res: express.Response) => {
     corpusChunks: KNOWLEDGE_CORPUS.length,
     storedNotes: db.notes.length,
     models: ['G1-Importance', 'G2-UnitClassifier', 'G5-Readiness'],
+    supabaseConnected: Boolean(supabaseAdmin),
+    vercel: Boolean(process.env.VERCEL),
+    envKeys: {
+      gemini: Boolean(geminiKey),
+      supaUrl: Boolean(process.env.VITE_SUPABASE_URL),
+      serviceRole: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
+    },
   });
 };
 app.get('/health', healthHandler);
