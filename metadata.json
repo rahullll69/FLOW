@@ -1,0 +1,6 @@
+{
+  "name": "FLOW — AI Exam Prep for UTU Students",
+  "description": "Find what matters. Learn it. Test it. Stay in the flow. AI-powered PYQ intelligence, syllabus-grounded RAG tutor, timed mock exams, and UTU branch leaderboards by Team Prism.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

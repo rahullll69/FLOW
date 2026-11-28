@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+@theme {
+  --color-page-bg: #FFFFFF;
+  --color-panel-bg: #F0F1F6;
+  --color-soft-card: #F0F1F6;
+  --color-soft-card-2: #F2F3F7;
+  --color-text: #0A0A0A;
+  --color-muted: #4B4B4B;
+  --color-line: rgba(0, 0, 0, 0.12);
+  --color-black: #0B0B0B;
+
+  --font-display: "Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+  --font-sans: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #FFFFFF;
+    color: #0A0A0A;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.94;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.14);
+    border-radius: 99px;
+  }
+
+  ::selection {
+    background-color: #0B0B0B;
+    color: #FFFFFF;
+  }
+}
+
+/* ─── FLOW Editorial Glass & Pill System ─── */
+.flow-glass {
+  background: rgba(255, 255, 255, 0.72);
+  border: 0;
+  border-radius: 22px;
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 24px 60px -24px rgba(0, 0, 0, 0.32);
+}
+
+.flow-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 99px;
+  padding: 11px 22px;
+  font-weight: 500;
+  font-size: 14.5px;
+  cursor: pointer;
+  background: #0B0B0B;
+  color: #FFFFFF;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.flow-pill:hover {
+  transform: scale(1.03);
+}
+.flow-pill:disabled {
+  opacity: 0.35;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.flow-pill-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 99px;
+  padding: 11px 22px;
+  font-weight: 500;
+  font-size: 14.5px;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.76);
+  color: #0A0A0A;
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.flow-pill-glass:hover {
+  transform: scale(1.03);
+  background: #FFFFFF;
+}
+
+.flow-hi {
+  background: linear-gradient(90deg, #BFD0FF, #FFC2E6);
+  color: #1B2A6B;
+  font-weight: 600;
+}
+
+.flow-bar {
+  background: linear-gradient(90deg, #5B8BFF, #FF7ACB);
+}
+
+@keyframes flow-float-card {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+.animate-flow-float {
+  animation: flow-float-card 7s ease-in-out infinite;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
