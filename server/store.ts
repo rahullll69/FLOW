@@ -4,7 +4,9 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DB_PATH = path.resolve(__dirname, '..', 'uploads', 'flow_db.json');
+const DB_PATH = process.env.VERCEL
+  ? '/tmp/flow_db.json'
+  : path.resolve(__dirname, '..', 'uploads', 'flow_db.json');
 
 export interface StoredNote {
   id: string;

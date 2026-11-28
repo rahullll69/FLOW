@@ -32,7 +32,9 @@ app.use(express.json());
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const uploadsDir = path.resolve(__dirname, '..', 'uploads');
+const uploadsDir = process.env.VERCEL
+  ? '/tmp/uploads'
+  : path.resolve(__dirname, '..', 'uploads');
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 
 // Keep original extension on disk so direct file viewing works cleanly
@@ -1282,15 +1284,19 @@ app.post('/api/ml/classify-question', (req, res) => {
 });
 
 // Serve production Vite build (for Render / single-service deploy)
-const distDir = path.resolve(__dirname, '..', 'dist');
-if (fs.existsSync(distDir)) {
-  app.use(express.static(distDir));
-  app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api') || req.path === '/health') return next();
-    return res.sendFile(path.join(distDir, 'index.html'));
+if (!process.env.VERCEL) {
+  const distDir = path.resolve(__dirname, '..', 'dist');
+  if (fs.existsSync(distDir)) {
+    app.use(express.static(distDir));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api') || req.path === '/health') return next();
+      return res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, () => {
+    console.log(`FLOW API + ML server running at http://localhost:${PORT}`);
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`FLOW API + ML server running at http://localhost:${PORT}`);
-});
+export default app;
