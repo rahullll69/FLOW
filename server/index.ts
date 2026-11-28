@@ -15,6 +15,7 @@ import {
 } from './mlEngine';
 import type { KnowledgeChunk } from './mlEngine';
 import {
+  ensureInit,
   loadDB,
   saveDB,
   type StoredNote,
@@ -24,11 +25,23 @@ import {
   type UserStatsRecord,
 } from './store';
 import { SERVER_QUESTIONS, type ServerQuestion } from './questionBank';
+import { supabaseAdmin } from './supabaseAdmin';
 
 dotenv.config();
 
 const app = express();
 app.use(express.json());
+
+// Hydrate DB from Supabase on cold start, then populate KNOWLEDGE_CORPUS
+let _corpusHydrated = false;
+app.use(async (_req, _res, next) => {
+  await ensureInit();
+  if (!_corpusHydrated) {
+    hydrateCorpusFromDB();
+    _corpusHydrated = true;
+  }
+  next();
+});
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -95,7 +108,7 @@ function hydrateCorpusFromDB() {
     console.log(`Restored ${restored} chunks from ${db.notes.length} persisted notes`);
   }
 }
-hydrateCorpusFromDB();
+// hydrateCorpusFromDB() is now called in the middleware after ensureInit()
 
 function getReqUser(req: express.Request): UserStatsRecord {
   const userId = (req.header('x-flow-user-id') || 'demo-student').trim();
@@ -345,6 +358,31 @@ app.post('/api/upload-notes', upload.single('file'), async (req, res) => {
       .filter((s) => s.length > 20)
       .slice(0, 4);
 
+    // Upload file to Supabase Storage for persistence
+    let publicFileUrl = `/api/files/${savedFileName}`;
+    if (supabaseAdmin) {
+      try {
+        const fileBuffer = fs.readFileSync(filePath);
+        const storagePath = `notes/${savedFileName}`;
+        const { error: storageError } = await supabaseAdmin.storage
+          .from('study-materials')
+          .upload(storagePath, fileBuffer, {
+            contentType: MIME_MAP[ext] || 'application/octet-stream',
+            upsert: true,
+          });
+        if (!storageError) {
+          const { data: urlData } = supabaseAdmin.storage
+            .from('study-materials')
+            .getPublicUrl(storagePath);
+          publicFileUrl = urlData.publicUrl;
+        } else {
+          console.warn('Storage upload error:', storageError.message);
+        }
+      } catch (storageErr: any) {
+        console.warn('Storage upload failed, using local URL:', storageErr.message);
+      }
+    }
+
     const newNote: StoredNote = {
       id: noteId,
       slug: `${subject.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
@@ -364,7 +402,7 @@ app.post('/api/upload-notes', upload.single('file'), async (req, res) => {
       extractedText: rawText,
       keyPoints: sentences.length > 0 ? sentences : [`Uploaded ${noteKind === 'pyq' ? 'PYQ' : 'student note'} indexed for FLOW AI search.`],
       citation: `${originalName}, ${chunks.length} chunks`,
-      fileUrl: `/api/files/${savedFileName}`,
+      fileUrl: publicFileUrl,
       fileName: originalName,
       mimeType: MIME_MAP[ext] || 'text/plain',
       chunksCount: chunks.length,

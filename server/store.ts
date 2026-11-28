@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { supabaseAdmin } from './supabaseAdmin';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -137,6 +138,50 @@ const DEFAULT_DB: FlowDatabase = {
   dailyChallenge: null,
 };
 
+/* ── Supabase persistence (async, non-blocking) ── */
+
+let _initDone = false;
+let _initPromise: Promise<void> | null = null;
+
+async function _hydrateFromSupabase(): Promise<void> {
+  if (!supabaseAdmin || _initDone) return;
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('flow_store')
+      .select('data')
+      .eq('id', 'main')
+      .single();
+    if (!error && data?.data) {
+      const dir = path.dirname(DB_PATH);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(DB_PATH, JSON.stringify(data.data, null, 2));
+      console.log('✓ DB hydrated from Supabase flow_store');
+    }
+  } catch (err: any) {
+    console.warn('Supabase flow_store fetch skipped:', err.message || err);
+  }
+  _initDone = true;
+}
+
+/** Await once per cold-start before handling the first request. */
+export function ensureInit(): Promise<void> {
+  if (!_initPromise) _initPromise = _hydrateFromSupabase();
+  return _initPromise;
+}
+
+/** Fire-and-forget save to Supabase (called after every saveDB). */
+function _persistToSupabase(db: FlowDatabase): void {
+  if (!supabaseAdmin) return;
+  supabaseAdmin
+    .from('flow_store')
+    .upsert({ id: 'main', data: db as any, updated_at: new Date().toISOString() })
+    .then(({ error }) => {
+      if (error) console.error('Supabase persist error:', error.message);
+    });
+}
+
+/* ── Sync local read/write (backed by /tmp on Vercel) ── */
+
 export function loadDB(): FlowDatabase {
   try {
     const dir = path.dirname(DB_PATH);
@@ -164,4 +209,5 @@ export function saveDB(db: FlowDatabase): void {
   const dir = path.dirname(DB_PATH);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+  _persistToSupabase(db);
 }
